@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<title>@@TITLE@@ · 双语听读</title>
+<style>
+:root{--green:#243e62;--sub:#536864;--line:#d9e3de;--desk:#fcfbf6;--mark:#e6edf9;--dock:105px;color-scheme:light}*{box-sizing:border-box}body{margin:0;color:#172e2b;background:var(--desk);font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}header,.controls,.wrap{width:min(94%,1050px);margin:auto}header{padding:38px 0 20px}h1{font:normal clamp(23px,3vw,37px)/1.25 Georgia,"Times New Roman",serif;max-width:970px;overflow-wrap:anywhere;margin:12px 0 5px}small{font-size:14px;letter-spacing:.09em;color:var(--green)}#dock{position:sticky;top:0;z-index:2;background:#f3f6f0;border-block:1px solid var(--line);padding:11px 0}.controls,.row,.slider{display:flex;align-items:center;gap:12px}.controls{flex-wrap:wrap}.row,.slider{flex:1;min-width:0}.slider{flex:1.35}.buttons{display:flex;gap:5px}button,select{color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:7px 12px;background:#fff}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3f6da2;outline-offset:2px}button:hover{background:#ebf2ee}#play{background:var(--green);color:white;min-width:66px}.controls button{font-size:16px}#speed{padding:7px 3px}#seek{min-width:60px;flex:1}input{accent-color:var(--green)}#time{font:14px Consolas,monospace;white-space:nowrap}#mini{max-width:100%;display:none}label{white-space:nowrap;font-size:14px}#msg{color:#8f331d;max-width:90%;margin:auto}.wrap{display:grid;grid-template-columns:235px minmax(0,1fr);gap:32px;padding:28px 0 20vh}nav{position:sticky;top:calc(var(--dock) + 18px);height:max-content;max-height:calc(100vh - var(--dock) - 40px);overflow:auto}nav button{display:block;width:100%;padding:8px;font-size:14px;text-align:left;background:none;border:none;word-break:break-word}nav button.active{background:#e4ecf7;color:var(--green);font-weight:600}article{min-width:0}.pair{margin:0 0 2px;display:block;border:none;width:100%;text-align:left;padding:14px 16px;background:none;scroll-margin-top:calc(var(--dock) + 20px);border-radius:6px}.pair.now{background:var(--mark);box-shadow:inset 3px 0 0 var(--green)}.en,.zh,.page{display:block;overflow-wrap:anywhere;white-space:pre-wrap}.page{font:13px/1.8 Consolas,monospace;color:var(--sub)}.en{font:20px/1.55 Georgia,"Times New Roman",serif}.zh{font-size:16px;line-height:1.8;color:var(--sub);margin-top:5px}.H .en{font-size:25px}.H .zh{font-weight:600;color:var(--green)}.H:not(:first-child){margin-top:22px;border-top:1px solid var(--line)}.F .en{font-family:"Cambria Math",Cambria,serif}.F{border:1px solid var(--line)}details{padding:2px 15px 14px;color:#814829;font-size:14px}summary{cursor:pointer}
+@media(max-width:860px){nav{display:none}.wrap{display:block;padding-top:15px}#mini{display:block;min-width:0;flex:1;font-size:14px;text-overflow:ellipsis}.controls{gap:8px}.row{flex:0 0 auto;gap:7px}.slider{order:5;flex:1 0 100%}header{padding-block:20px}.pair{padding:11px}.en{font-size:18px}.H .en{font-size:22px}.zh{font-size:15px}.controls button{padding:6px 10px}}
+@media(max-width:550px){#mini{flex:1 0 100%}.controls{justify-content:space-between}.controls button{padding:6px 8px}.row{gap:6px}.slider{order:0}#time{font-size:12px}#play{min-width:54px}label{font-size:13px}}
+</style>
+</head>
+<body>
+<header><small>英文朗读　/　逐句中英对照</small><h1>@@TITLE@@</h1></header>
+<div id="dock"><div class="controls">
+<div class="row"><div class="buttons"><button id="prev" aria-label="上一句">‹</button><button id="play">播放</button><button id="next" aria-label="下一句">›</button></div>
+<select id="speed" aria-label="朗读速度"><option value="0.7">0.7×</option><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+<label><input type="checkbox" id="follow" checked>自动跟读</label></div>
+<div class="slider"><input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="朗读进度"><output id="time">00:00 / 00:00</output></div>
+<select id="mini" aria-label="章节"></select></div><div id="msg" role="alert"></div></div>
+<div class="wrap"><nav aria-label="章节"></nav><article>@@LINES@@</article></div>
+<audio id="voice" preload="metadata" src="data:@@MIME@@;base64,@@SOUND@@"></audio>
+<script>
+'use strict';
+const times=@@TIMES@@;
+const $=id=>document.getElementById(id);
+const a=$("voice"), seek=$("seek"), mini=$("mini"), menu=document.querySelector("nav"), lines=[...document.querySelectorAll(".pair")], chapters=[];
+let now=-1,active=-1;
+function fmt(t){t=Math.floor(t||0);return Math.floor(t/60).toString().padStart(2,"0")+":"+(t%60).toString().padStart(2,"0")}
+function at(list,t){let lo=0,hi=list.length;while(lo+1<hi){const k=(lo+hi)>>1;if(list[k]<=t)lo=k;else hi=k}return lo}
+function follow(){let r=lines[now].getBoundingClientRect();if(r.top<$("dock").offsetHeight+8||r.bottom>innerHeight-12)lines[now].scrollIntoView({block:"start",behavior:"instant"})}
+function tick(force=false){
+ const t=a.currentTime||0, i=at(times,t+.005);
+ const duration=Number.isFinite(a.duration)?a.duration:0;
+ seek.max=duration||1; seek.value=t; $("time").value=fmt(t)+" / "+fmt(duration);
+ if(now!==i||force){
+   lines[now]?.classList.remove("now");now=i;lines[now].classList.add("now");
+   const j=at(chapters,now);
+   if(active!==j){menu.children[active]?.classList.remove("active");active=j;mini.selectedIndex=j;const button=menu.children[j];button.classList.add("active");if(button.offsetTop<menu.scrollTop||button.offsetTop+button.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=Math.max(0,button.offsetTop-24)}
+   if(force||(!a.paused&&$("follow").checked))follow()
+ }
+}
+function start(){$("msg").textContent="";a.play().catch(()=>{$("msg").textContent="音频未能播放。请检查文件是否完整，或用 Edge / Chrome 打开。";})}
+function jump(i){i=Math.max(0,Math.min(i,lines.length-1));a.currentTime=times[i];tick(true);start()}
+for(let i=0;i<lines.length;i++){
+ const r=lines[i];r.onclick=()=>{if(!String(window.getSelection()))jump(i)};
+ if(i===0||r.classList.contains("H")){
+  const name=r.classList.contains("H")?r.querySelector(".zh").textContent:"正文", b=document.createElement("button");
+  b.textContent=fmt(times[i])+"  "+name;b.onclick=()=>jump(i);menu.append(b);mini.add(new Option(b.textContent,i));chapters.push(i)
+ }
+}
+mini.onchange=()=>jump(+mini.value);$("prev").onclick=()=>jump(now-1);$("next").onclick=()=>jump(now+1);
+$("play").onclick=()=>{if(a.paused){if(a.ended)a.currentTime=0;start();if($("follow").checked)follow()}else a.pause()};
+$("speed").onchange=e=>a.playbackRate=+e.target.value;$("follow").onchange=e=>{if(e.target.checked)follow()};
+seek.oninput=()=>{a.currentTime=+seek.value;tick()};seek.onchange=()=>{if($("follow").checked)follow()};
+a.onplay=()=>$("play").textContent="暂停";a.onpause=()=>$("play").textContent="播放";
+a.onerror=()=>$("msg").textContent="浏览器未能载入音轨，请检查文件完整性与音频格式。";
+for(const name of ["timeupdate","seeked","loadedmetadata","durationchange","ended"])a.addEventListener(name,()=>tick());
+document.addEventListener("keydown",e=>{if(e.target.closest("input,select,button,summary")||e.altKey||e.metaKey||e.ctrlKey)return;if(e.code==="Space"){e.preventDefault();$("play").click()}else if(e.key==="ArrowLeft")jump(now-1);else if(e.key==="ArrowRight")jump(now+1)});
+new ResizeObserver(()=>document.documentElement.style.setProperty("--dock",$("dock").offsetHeight+"px")).observe($("dock"));tick();
+</script>
+</body>
+</html>

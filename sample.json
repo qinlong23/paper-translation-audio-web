@@ -1,0 +1,35 @@
+[
+  {
+    "kind": "H",
+    "en": "Abstract",
+    "zh": "摘要",
+    "page": 1
+  },
+  {
+    "kind": "p",
+    "en": "In this synthetic example, the sensor recorded 4.20 volts at 25 °C.",
+    "zh": "在这个合成示例中，传感器在 25 °C 下记录到 4.20 V。",
+    "spoken": "In this synthetic example, the sensor recorded four point two zero volts at twenty-five degrees Celsius.",
+    "page": 1
+  },
+  {
+    "kind": "F",
+    "en": "ΔV = V₂ − V₁   (1)",
+    "zh": "式（1）：电压差 ΔV 等于 V₂ 减去 V₁。",
+    "spoken": "Equation one. Delta V equals V sub two minus V sub one.",
+    "page": 1,
+    "note": "上下标在网页中保留，音频中读作 sub two 和 sub one。"
+  },
+  {
+    "kind": "H",
+    "en": "Conclusion",
+    "zh": "结论",
+    "page": 1
+  },
+  {
+    "kind": "p",
+    "en": "The reading illustrates the display format, not an experimental result.",
+    "zh": "该读数用于展示排版格式，不代表实验结果。",
+    "page": 1
+  }
+]
